@@ -16,6 +16,29 @@ def load_ctd_model(model_path, device, detect_size=1024) -> CTDModel:
     
     return model
 
+
+def _unrotate_xyxy(img_h, img_w, rx1, ry1, rx2, ry2):
+    """Map a box detected on a rot90(k=-1)-rotated image back to original coords.
+
+    Detection rotates the working image with np.rot90(work, k=-1), which maps an
+    original pixel (x, y) to work coords (row=y, col=h_img-1-x).  Inverting that
+    gives x = ry and y = img_h - 1 - rx.  The returned box is clipped to bounds.
+    """
+    x1, y1, x2, y2 = ry1, img_h - 1 - rx2, ry2, img_h - 1 - rx1
+    return [max(0, x1), max(0, y1), min(img_h, x2), min(img_w, y2)]
+
+
+def _unrotate_points(img_h, img_w, pts):
+    """Inverse-map polygon vertices of a block detected on a rotated image.
+
+    blk.lines points are stored as (x, y) in work coordinates (x=col, y=row).
+    Inverse of rot90(k=-1): orig_x = work_y = pts[:,1], orig_y = img_h-1-work_x.
+    """
+    ox = np.clip(pts[:, 1], 0, img_w - 1)
+    oy = np.clip(img_h - 1 - pts[:, 0], 0, img_h - 1)
+    return np.stack([ox, oy], axis=1).astype(np.int32).tolist()
+
+
 @register_textdetectors('ctd')
 class ComicTextDetector(TextDetectorBase):
 
@@ -285,21 +308,12 @@ class ComicTextDetector(TextDetectorBase):
         if det_rotate:
             mask = np.ascontiguousarray(np.rot90(mask, k=1))
             for blk in blk_list:
-                rx1, ry1, rx2, ry2 = blk.xyxy
-                x1 = h_img - 1 - ry2
-                x2 = h_img - 1 - ry1
-                y1 = rx1
-                y2 = rx2
-                blk.xyxy = [max(0, x1), max(0, y1), min(h_img, x2), min(w_img, y2)]
+                blk.xyxy = _unrotate_xyxy(h_img, w_img, *blk.xyxy)
                 new_lines = []
                 for line in blk.lines:
                     pts = np.array(line, dtype=np.float64)
                     if pts.ndim == 2 and pts.shape[0] >= 3:
-                        ox = h_img - 1 - pts[:, 1]
-                        oy = pts[:, 0]
-                        ox = np.clip(ox, 0, h_img - 1)
-                        oy = np.clip(oy, 0, w_img - 1)
-                        new_lines.append(np.stack([ox, oy], axis=1).astype(np.int32).tolist())
+                        new_lines.append(_unrotate_points(h_img, w_img, pts))
                     else:
                         new_lines.append(line)
                 blk.lines = new_lines
