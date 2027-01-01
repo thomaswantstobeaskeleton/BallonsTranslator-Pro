@@ -3542,7 +3542,7 @@ class MainWindow(mainwindow_cls):
         self.imgtrans_proj.save()
         self.canvas.setProjSaveState(False)
         self.pipelineInsightsPanel.add_event('BATCH_STYLE', self.tr('Updated {0} text block style(s).').format(changed))
-        self.statusBar().showMessage(self.tr('Batch style override updated {0} text block(s).').format(changed), 5000)
+        self._show_status_message(self.tr('Batch style override updated {0} text block(s).').format(changed), 5000)
 
 
 
@@ -3579,7 +3579,7 @@ class MainWindow(mainwindow_cls):
         if out_path:
             msg += ' ' + self.tr('Saved: {0}').format(out_path)
         self.pipelineInsightsPanel.add_event('TYPO_QA', msg)
-        self.statusBar().showMessage(msg, 7000)
+        self._show_status_message(msg, 7000)
 
     def _has_open_project(self) -> bool:
         return (
@@ -7500,7 +7500,7 @@ class MainWindow(mainwindow_cls):
                     if skipped_count > 0 and hasattr(self, 'pipelineInsightsPanel'):
                         self.pipelineInsightsPanel.add_event('SKIP', self.tr('Skipped {0} already-satisfied page(s).').format(skipped_count))
                 if not pages_to_process:
-                    self.statusBar().showMessage(self.tr('All pages already satisfy the enabled pipeline stages.'), 5000)
+                    self._show_status_message(self.tr('All pages already satisfy the enabled pipeline stages.'), 5000)
                     return
                 for page_name in pages_to_process:
                     self.imgtrans_proj.set_page_progress(page_name, 0)

@@ -44,3 +44,11 @@ def test_neverliie_lang_map_covers_global_languages():
 
 def test_neverliie_lang_map_has_hungarian():
     assert _build_lang_map().get('magyar nyelv') == 'Hungarian'
+
+
+def test_google_accepts_tatar_source_and_target_aliases():
+    from modules.translators.trans_google import TransGoogle
+    for name in ("Tatar", "Татар"):
+        translator = TransGoogle(name, name)
+        assert translator.lang_map[translator.lang_source] == "tt"
+        assert translator.lang_map[translator.lang_target] == "tt"
