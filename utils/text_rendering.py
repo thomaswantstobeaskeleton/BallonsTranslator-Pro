@@ -2143,7 +2143,14 @@ def lettering_proof_metrics(
 def _qt_font_metrics_available() -> bool:
     # Headless Linux CI images may have qtpy installed but lack libGL; avoid
     # importing QtGui in that environment so diagnostics degrade gracefully.
-    return not (sys.platform.startswith("linux") and ctypes.util.find_library("GL") is None)
+    if sys.platform.startswith("linux") and ctypes.util.find_library("GL") is None:
+        return False
+    # Constructing QFontMetrics before a GUI application exists can abort Qt.
+    try:
+        from qtpy.QtGui import QGuiApplication
+    except (ImportError, OSError):
+        return False
+    return isinstance(QGuiApplication.instance(), QGuiApplication)
 
 
 def font_supports_char(font_family: str, ch: str) -> bool:

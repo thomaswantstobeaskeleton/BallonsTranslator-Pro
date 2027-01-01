@@ -115,7 +115,7 @@ class MSSBackend(ScreenshotBackendBase):
     def __init__(self):
         if mss is None:
             raise RuntimeError("mss not available")
-        self._mss = mss.mss()
+        self._mss = (getattr(mss, "MSS", None) or mss.mss)()
 
     def capture_region(self, region: Tuple[int, int, int, int]) -> np.ndarray:
         x, y, w, h = [int(v) for v in region]
@@ -323,9 +323,13 @@ def create_screenshot_backend(preferred: str = "auto") -> ScreenshotBackendBase:
             except Exception:
                 return QtFallbackBackend()
         return QtFallbackBackend()
-    if choice in {"mss"}:
+    if choice == "mss":
+        # A headless Linux session may have mss installed but no display.
         if mss is not None:
-            return MSSBackend()
+            try:
+                return MSSBackend()
+            except (OSError, mss.exception.ScreenShotError):
+                pass
         return QtFallbackBackend()
     if choice in {"auto"} and mss is not None:
         try:
