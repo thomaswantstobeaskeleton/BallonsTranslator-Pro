@@ -7,4 +7,4 @@ def isDarkTheme():
     return pcfg.darkmode
 
 def themeColor():
-    return QColor(30, 147, 229, 127)
+    return QColor(247, 142, 165, 210) if isDarkTheme() else QColor(152, 25, 53, 200)

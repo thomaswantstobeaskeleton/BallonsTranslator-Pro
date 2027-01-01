@@ -1,2 +1,2 @@
 translate/*.qm -diff
-
+*.sh text eol=lf

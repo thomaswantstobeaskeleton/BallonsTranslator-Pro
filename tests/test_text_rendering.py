@@ -127,8 +127,14 @@ def test_line_break_strategy_loose_allows_sfx_punctuation_wrap():
 
 
 def test_font_fallback_helpers_degrade_gracefully_without_qtgui():
-    assert font_fallback_runs("abc", "Primary", None, "Fallback") == []
-    assert missing_glyphs_after_fallback("Primary", "abc", None, "Fallback") == []
+    # Run without the widget tests' QApplication, even on desktops with Qt installed.
+    import subprocess
+    import sys
+    subprocess.run([sys.executable, "-c", """
+from utils.text_rendering import font_fallback_runs, missing_glyphs_after_fallback
+assert font_fallback_runs("abc", "Primary", None, "Fallback") == []
+assert missing_glyphs_after_fallback("Primary", "abc", None, "Fallback") == []
+"""], check=True)
 
 
 def test_vertical_layout_plan_marks_centered_and_hanging_punctuation():

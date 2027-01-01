@@ -22,7 +22,7 @@ from .image_edit import ImageEditMode
 from .scene_textlayout import VerticalTextDocumentLayout, HorizontalTextDocumentLayout, SceneTextLayout
 from .text_graphical_effect import apply_shadow_effect
 
-TEXTRECT_SHOW_COLOR = QColor(30, 147, 229, 170)
+TEXTRECT_SHOW_COLOR = QColor(145, 28, 55, 148)
 TEXTRECT_SELECTED_COLOR = QColor(248, 64, 147, 170)
 
 # Blend mode (fontformat.blend_mode) to QPainter.CompositionMode

@@ -102,7 +102,7 @@ class ConfigTextLabel(QLabel):
         self.setOpenExternalLinks(True)
 
     def setActiveBackground(self):
-        self.setStyleSheet("background-color:rgba(30, 147, 229, 51);")
+        self.setStyleSheet("background-color:rgba(168, 82, 99, 36);")
 
 
 class ConfigSubBlock(Widget):
@@ -124,7 +124,7 @@ class ConfigSubBlock(Widget):
         if discription is not None:
             desc_label = ConfigTextLabel(discription, _config_font_size(CONFIG_FONTSIZE_CONTENT)-2)
             desc_label.setWordWrap(True)
-            desc_label.setStyleSheet("color: gray;")
+            desc_label.setObjectName("ConfigDescription")
             layout.addWidget(desc_label)
         if insert_stretch:
             layout.insertStretch(-1)
@@ -496,11 +496,11 @@ class ConfigPanel(Widget):
             TableItem(label_ocr_result, _config_font_size(CONFIG_FONTSIZE_TABLE)),
             TableItem(label_save, _config_font_size(CONFIG_FONTSIZE_TABLE)),
         ])
-        # General: Startup, Pipeline Insights / LLM QA, Runtime HTTP, Display, Canvas, Integrations.
+        # General: Startup, Pipeline and translation QA, Runtime HTTP, Display, Canvas, Integrations.
         generalTableItem.appendRows([
             TableItem(label_startup, _config_font_size(CONFIG_FONTSIZE_TABLE)),
-            TableItem(self.tr('Pipeline Insights / LLM QA'), _config_font_size(CONFIG_FONTSIZE_TABLE)),
-            TableItem(self.tr('Runtime HTTP / Automation'), _config_font_size(CONFIG_FONTSIZE_TABLE)),
+            TableItem(self.tr('Pipeline and translation QA'), _config_font_size(CONFIG_FONTSIZE_TABLE)),
+            TableItem(self.tr('HTTP automation'), _config_font_size(CONFIG_FONTSIZE_TABLE)),
             TableItem(label_display, _config_font_size(CONFIG_FONTSIZE_TABLE)),
             TableItem(label_canvas, _config_font_size(CONFIG_FONTSIZE_TABLE)),
             TableItem(label_integrations, _config_font_size(CONFIG_FONTSIZE_TABLE)),
@@ -522,20 +522,20 @@ class ConfigPanel(Widget):
         self.default_device_combobox.currentIndexChanged.connect(self.on_default_device_index_changed)
         device_description = self.tr('Preferred device for DL modules when set to Default.')
         if device_diag_text:
-            device_description = device_description + '\n' + device_diag_text
             self.default_device_combobox.setToolTip(device_diag_text)
         sublock = ConfigSubBlock(self.default_device_combobox, self.tr('Default device'), discription=device_description)
         dlConfigPanel.vlayout.addWidget(sublock)
         self.device_diagnostics_label = QLabel(device_diag_text)
         self.device_diagnostics_label.setWordWrap(True)
         self.device_diagnostics_label.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
-        self.device_diagnostics_label.setStyleSheet("color: gray;")
+        self.device_diagnostics_label.setObjectName("DeviceDetails")
+        self.device_diagnostics_label.hide()
+        details_button = QPushButton(self.tr("Runtime device diagnostics"))
+        details_button.setCheckable(True)
+        details_button.toggled.connect(self.device_diagnostics_label.setVisible)
+        dlConfigPanel.vlayout.addWidget(details_button)
         self.device_diagnostics_label.setToolTip(device_diag_text)
-        dlConfigPanel.vlayout.addWidget(ConfigSubBlock(
-            self.device_diagnostics_label,
-            self.tr('Runtime device diagnostics'),
-            discription=self.tr('Shows why CUDA/GPU backends are or are not available to PyTorch.')
-        ))
+        dlConfigPanel.vlayout.addWidget(self.device_diagnostics_label)
         self.empty_runcache_checker, msublock = checkbox_with_label(self.tr('Empty cache after RUN'), discription=self.tr('Empty cache after RUN to save memory.'))
         dlConfigPanel.vlayout.addWidget(msublock)
         self.empty_runcache_checker.stateChanged.connect(self.on_runcache_changed)
@@ -605,7 +605,7 @@ class ConfigPanel(Widget):
         self.check_download_models_btn = QPushButton(parent=self)
         self.check_download_models_btn.setMinimumWidth(240)
         self.check_download_models_btn.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
-        self.check_download_models_btn.setText(self.tr('Check / Download module files'))
+        self.check_download_models_btn.setText(self.tr('Check and download module files'))
         self.check_download_models_btn.setToolTip(self.tr('Check and download required model files for all detectors, OCR, inpainters, and translators. Run this if a module fails to load.'))
         self.check_download_models_btn.clicked.connect(self.on_check_download_module_files)
         msublock.layout().addWidget(self.check_download_models_btn)
@@ -771,7 +771,7 @@ class ConfigPanel(Widget):
         self.manual_mode_checker.stateChanged.connect(self.on_manual_mode_changed)
 
 
-        generalConfigPanel.addTextLabel(self.tr('Pipeline Insights / LLM QA'))
+        generalConfigPanel.addTextLabel(self.tr('Pipeline and translation QA'))
         self.enable_glossary_enforcement_checker, _ = generalConfigPanel.addCheckBox(
             self.tr('Enable glossary enforcement in translation postprocess'),
             discription=self.tr('Replace glossary terms in translated text after MT and before write-back.')
@@ -1977,13 +1977,13 @@ class ConfigPanel(Widget):
             download_and_check_module_files()
             QMessageBox.information(
                 self,
-                self.tr('Check / Download module files'),
+                self.tr('Check and download module files'),
                 self.tr('Finished. If any module reported missing files, check the console/log and save them to the specified paths, then restart or switch module.')
             )
         except Exception as e:
             QMessageBox.warning(
                 self,
-                self.tr('Check / Download module files'),
+                self.tr('Check and download module files'),
                 self.tr('Error: ') + str(e)
             )
 

@@ -17,3 +17,10 @@ def test_guardrails_flags_expected_issues():
 
     issues2 = check_translation_guardrails("short", "this is a very very long translation", glossary=[])
     assert any("overlong" in i for i in issues2)
+
+
+def test_bubble_width_uses_full_width_characters_and_combining_marks():
+    assert not check_translation_guardrails("終電", "Train", max_len_ratio=1.7)
+    assert not check_translation_guardrails("tea", "the\u0301", max_len_ratio=1)
+    issues = check_translation_guardrails("go", "出発します", max_len_ratio=1.7)
+    assert any("overlong" in issue for issue in issues)

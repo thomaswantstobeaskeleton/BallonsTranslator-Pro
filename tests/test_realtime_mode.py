@@ -37,11 +37,22 @@ def test_realtime_privacy_defaults_do_not_persist_or_log_text():
 
 
 def test_screenshot_backend_factory_returns_compat_fallback():
-    backend = create_screenshot_backend("auto")
+    backend = create_screenshot_backend("qt_fallback")
     frame = backend.capture_region((0, 0, 12, 7))
-    assert backend.backend_name in {"qt_fallback", "numpy_test"}
+    assert backend.backend_name == "qt_fallback"
     assert frame.shape[0] == 7
     assert frame.shape[1] == 12
+
+
+def test_auto_backend_uses_platform_capture_when_available():
+    import platform
+    from utils.realtime_mode import mss
+    expected = create_screenshot_backend("mss").backend_name
+    if mss is not None and platform.system() == "Windows" and expected == "mss":
+        expected = "windows_native"
+    backend = create_screenshot_backend("auto")
+    assert backend.backend_name == expected
+    assert backend.capture_region((0, 0, 12, 7)).shape[:2] == (7, 12)
 
 
 def test_realtime_follow_window_rect_resolution():

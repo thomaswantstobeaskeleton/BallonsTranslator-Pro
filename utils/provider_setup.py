@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from typing import Callable, Dict, Optional, Tuple
-from urllib.parse import urljoin
+from urllib.parse import urlsplit
 import json
 import urllib.request
 
@@ -36,7 +36,7 @@ def check_provider_connection(
     fetcher: Optional[Callable[[str, Optional[Dict[str, str]], float], Tuple[int, str]]] = None,
 ) -> ProviderCheckResult:
     provider = (provider or "").strip()
-    endpoint = (endpoint or provider_endpoint_preset(provider) or "").strip().rstrip("/")
+    endpoint = (endpoint or "").strip() or provider_endpoint_preset(provider)
     if not endpoint:
         return ProviderCheckResult(False, provider, endpoint, 0, "missing endpoint")
     fetch = fetcher or _default_fetch
@@ -44,15 +44,18 @@ def check_provider_connection(
     if api_key.strip() and provider not in {"Ollama", "LLM Studio"}:
         headers["Authorization"] = f"Bearer {api_key.strip()}"
 
-    # Lightweight provider-specific probes.
-    path = "/v1/models"
-    if provider == "Ollama":
-        path = "/api/tags"
-    elif provider == "LLM Studio":
-        path = "/v1/models"
-
-    url = urljoin(endpoint + "/", path.lstrip("/"))
+    # Endpoints are normally versioned API bases, sometimes behind a proxy.
+    # Preserve the base path and query, and use the native tags API for Ollama.
     try:
+        parts = urlsplit(endpoint)
+        path = parts.path.rstrip("/")
+        if provider == "Ollama":
+            if path.endswith("/v1"):
+                path = path[:-3]
+            path += "/tags" if path.endswith("/api") else "/api/tags"
+        else:
+            path = (path or "/v1") + "/models"
+        url = parts._replace(path=path, fragment="").geturl()
         status, body = fetch(url, headers, float(timeout_sec))
         if status < 200 or status >= 300:
             return ProviderCheckResult(False, provider, endpoint, status, f"HTTP {status}")

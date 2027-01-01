@@ -681,11 +681,13 @@ class FontFormatPanel(Widget):
         vl0.setContentsMargins(0, 0, 0, 0)
         hl1 = QHBoxLayout()
         hl1.addWidget(self.familybox)
-        hl1.addWidget(self.favoriteFontCombo)
         hl1.addWidget(self.addFavoriteFontBtn)
-        hl1.addWidget(self.fontsizebox)
-        hl1.addWidget(self.lineSpacingLabel)
-        hl1.addWidget(self.lineSpacingBox)
+        favorite_row = QHBoxLayout()
+        favorite_row.addWidget(self.favoriteFontCombo, 1)
+        favorite_row.setContentsMargins(0, 4, 0, 4)
+        favorite_row.addWidget(self.fontsizebox)
+        favorite_row.addWidget(self.lineSpacingLabel)
+        favorite_row.addWidget(self.lineSpacingBox)
         hl1.setSpacing(4)
         hl1.setContentsMargins(0, 12, 0, 0)
         hl2 = QHBoxLayout()
@@ -698,25 +700,25 @@ class FontFormatPanel(Widget):
         hl2.setSpacing(FONTFORMAT_SPACING)
         hl2.setContentsMargins(4, 0, 4, 0)
         layout_group = _make_format_group(
-            self.tr("Selection layout overrides"),
+            self.tr("Layout"),
             [self.writingModeCombo, self.fitModeCombo, self.lineBreakCombo, self.mangaPresetCombo, self.saveMangaPresetBtn, self.importMangaPresetsBtn, self.exportMangaPresetsBtn, self.textPaddingSpinBox, self.fitMinFontSizeSpinBox, self.fitMaxFontSizeSpinBox],
             self,
             self.tr("Current style/textbox controls. Project defaults are in Settings → Project text rendering defaults.")
         )
         fallback_group = _make_format_group(
-            self.tr("Selection font fallback"),
+            self.tr("Fallback fonts"),
             [self.fallbackChainEdit, self.clearFallbackOverrideBtn],
             self,
             self.tr("Empty fallback chain means use Settings fallback fonts.")
         )
         effects_group = _make_format_group(
-            self.tr("Selection shape/path effects"),
+            self.tr("Shape and path effects"),
             [self.textOnPathCombo, self.textOnPathArcDegreesSpinBox, self.warpStyleCombo, self.warpStrengthSpinBox, self.boxCornerRadiusSpinBox, self.resetPathEffectsBtn],
             self,
             self.tr("Optional decorative effects for the current style/textbox.")
         )
         defaults_group = _make_format_group(
-            self.tr("Selection defaults / reset"),
+            self.tr("Restore selection defaults"),
             [self.useProjectDefaultsBtn],
             self,
             self.tr("Apply project text defaults without changing font family, size, colors, or stroke.")
@@ -735,9 +737,9 @@ class FontFormatPanel(Widget):
         hl3.setAlignment(Qt.AlignmentFlag.AlignCenter)
         hl3.addLayout(stroke_hlayout)
         hl3.addLayout(secondary_stroke_hlayout)
-        hl3.addLayout(lettersp_hlayout)
-        hl3.addLayout(opacity_hlayout)
-        hl3.addWidget(self.fontFallbackWarningLabel)
+        spacing_row = QHBoxLayout()
+        spacing_row.addLayout(lettersp_hlayout)
+        spacing_row.addLayout(opacity_hlayout)
         hl3.setContentsMargins(6, 0, 6, 0)
         hl3.setSpacing(16)
         hl4 = QHBoxLayout()
@@ -753,12 +755,15 @@ class FontFormatPanel(Widget):
 
         # Main format controls first so they stay visible when sections above are collapsed/hidden
         self.vlayout.addLayout(hl1)
+        self.vlayout.addLayout(favorite_row)
         self.vlayout.addLayout(hl2)
         self.vlayout.addLayout(hl2b)
         self.vlayout.addLayout(hl3)
+        self.vlayout.addLayout(spacing_row)
+        self.vlayout.addWidget(self.fontFallbackWarningLabel)
         self.vlayout.addLayout(hl4)
         self.vlayout.addLayout(vl0)
-        self.vlayout.setContentsMargins(0, 0, 7, 0)
+        self.vlayout.setContentsMargins(10, 0, 10, 0)
         self.vlayout.setSpacing(0)
 
         # Ensure format controls remain visible when panel is narrow or sections are collapsed
@@ -872,7 +877,7 @@ class FontFormatPanel(Widget):
         current = self.favoriteFontCombo.currentData()
         self.favoriteFontCombo.blockSignals(True)
         self.favoriteFontCombo.clear()
-        self.favoriteFontCombo.addItem(self.tr('Favorites / recent'), '')
+        self.favoriteFontCombo.addItem(self.tr('Favorites'), '')
         favorites = _favorite_font_list()
         for family in favorites:
             self.favoriteFontCombo.addItem(self.tr('★ {0}').format(family), family)
@@ -1090,7 +1095,7 @@ class FontFormatPanel(Widget):
 
     def _update_format_scope_label(self):
         if self.global_mode():
-            self.formatScopeLabel.setText(self.tr("Editing Global Font Format / active style defaults. Use Apply to all blocks for a page-wide change."))
+            self.formatScopeLabel.setText(self.tr("Editing style defaults. Select a bubble to change its lettering."))
         else:
             self.formatScopeLabel.setText(self.tr("Editing the current selected textbox/style override. Project defaults remain unchanged."))
 

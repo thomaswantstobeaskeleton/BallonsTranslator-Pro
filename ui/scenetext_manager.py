@@ -725,7 +725,7 @@ class TextPanel(Widget):
         self.formatPanelScroll.setWidget(self.formatpanel)
         self.formatPanelScroll.setWidgetResizable(True)
         self.formatPanelScroll.setFrameShape(QScrollArea.Shape.NoFrame)
-        self.formatPanelScroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self.formatPanelScroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
         self.formatPanelScroll.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
         self.formatPanelScroll.setMinimumHeight(240)
         self.formatPanelScroll.setMaximumHeight(420)

@@ -30,14 +30,6 @@ trans.AutoProcessor = type(
 )
 sys.modules["transformers"] = trans
 
-# Also stub PIL
-pil_mod = types.ModuleType("PIL")
-pil_mod.Image = type("Image", (), {"fromarray": classmethod(lambda cls, arr: object())})
-sys.modules["PIL"] = pil_mod
-pil_image = types.ModuleType("PIL.Image")
-pil_image.Image = pil_mod.Image
-sys.modules["PIL.Image"] = pil_image
-
 from modules.textdetector.detector_pp_doclayout_v3 import (
     PPDocLayoutV3Detector,
     _PP_DOCLAYOUT_AVAILABLE,

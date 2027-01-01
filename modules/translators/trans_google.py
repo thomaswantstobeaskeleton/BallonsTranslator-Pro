@@ -170,6 +170,8 @@ class TransGoogle(BaseTranslator):
         self.lang_map["Hindi"] = "hi"
         self.lang_map["Malayalam"] = "ml"
         self.lang_map["Tamil"] = "ta"
+        self.lang_map["Татар"] = "tt"
+        self.lang_map["Tatar"] = "tt"
 
     def _translate(self, src_list: List[str]) -> List[str]:
         if not src_list:

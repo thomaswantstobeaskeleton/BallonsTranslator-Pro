@@ -35,16 +35,27 @@ BallonsTranslator-Pro is an advanced fork of [dmMaze/BallonsTranslator](https://
 
 ---
 
+## Review a chapter
+
+Open a project and choose **Review** in the editor toolbar. **Compare** shows the original beside the last saved result. **Wipe** lets you drag the dividing line, and **Result** shows the saved image alone. The dialogue inspector includes your current edits. Save a page to refresh its proof.
+
+- Search by filename, page number, source text or translation. The two **Issues** buttons filter pages and dialogue separately.
+- Click a bubble on either image to select the dialogue. Scroll to zoom, drag to pan and double-click to fit. The two views stay aligned.
+- Use **F8** and **Shift+F8** to move between flagged blocks across the chapter. **Edit in canvas** opens that exact block. **Export** writes a UTF-8 CSV for the whole chapter. Width warnings are estimates, so check the lettering on the page.
+- In **Settings → Models & Pipeline → Translator**, choose the LLM API translator. For local translation install Ollama and pull `qwen2.5:7b`, `gemma3:4b` or `gemma3:12b`, then choose the matching **OLL** model. For hosted translation enter an OpenRouter key and choose **OpenRouter** with `google/gemma-3-27b-it` or `qwen/qwen3-235b-a22b-2507`. Hosted translation sends text to the provider and may incur charges.
+
 ## Quick Start
+
+On macOS and Linux, `bash launch.sh` creates a project-local virtual environment on first use. Run `bash setup.sh` to refresh dependencies. Set `PYTHON` to select a Python interpreter for setup or `BT_VENV` to keep the environment on another drive. A project path may be passed as a quoted argument to `launch.sh`.
 
 | OS | One-liner |
 |---|---|
 | ![Windows](https://img.shields.io/badge/Windows-0078D6?logo=windows&logoColor=white) | Double-click `launcher.bat` or `launch_win.bat` |
-| ![macOS](https://img.shields.io/badge/macOS-000000?logo=apple&logoColor=white) | `python launch.py` |
-| ![Linux](https://img.shields.io/badge/Linux-FCC624?logo=linux&logoColor=black) | `python launch.py` |
+| ![macOS](https://img.shields.io/badge/macOS-000000?logo=apple&logoColor=white) | `bash launch.sh` |
+| ![Linux](https://img.shields.io/badge/Linux-FCC624?logo=linux&logoColor=black) | `bash launch.sh` |
 
 ```bash
-# Or clone and run
+# Or clone and run with an existing Python environment
 git clone https://github.com/thomaswantstobeaskeleton/BallonsTranslator-Pro
 cd BallonsTranslator-Pro
 python launch.py

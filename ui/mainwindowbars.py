@@ -4,6 +4,7 @@ from typing import List, Union
 
 from qtpy.QtWidgets import (
     QMainWindow,
+    QBoxLayout,
     QHBoxLayout,
     QVBoxLayout,
     QFileDialog,
@@ -487,7 +488,7 @@ class _ProjectChip(QWidget):
 
         self._label = QLabel(self)
         self._label.setObjectName("ProjectChipLabel")
-        self._label.setStyleSheet("color: inherit; background: transparent;")
+        self._label.setStyleSheet("background: transparent;")
         self._label.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter)
 
         layout.addWidget(self._dot)
@@ -858,6 +859,9 @@ class TitleBar(Widget):
 
         toolsMenu = QMenu(self.toolsToolBtn)
         projectMenu = QMenu(self.tr('Project'), self)
+        self.reviewAction = projectMenu.addAction(self.tr("Chapter Review…"))
+        self.reviewAction.setToolTip(self.tr("Compare original pages with saved results and review flagged dialogue."))
+        projectMenu.addSeparator()
         projectMenu.addAction(mergeToolAction)
         projectMenu.addAction(reRunDetectAction)
         projectMenu.addAction(reRunOCRAction)
@@ -1146,6 +1150,12 @@ class TitleBar(Widget):
         hlayout.addWidget(self.goToolBtn)
         hlayout.addWidget(self.runToolBtn)
         hlayout.addWidget(self.toolsToolBtn)
+        self.reviewButton = QToolButton(self)
+        self.reviewButton.setDefaultAction(self.reviewAction)
+        self.reviewButton.setObjectName("ReviewButton")
+        self.reviewButton.setText(self.tr("Review"))
+        self.reviewButton.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextOnly)
+        hlayout.addWidget(self.reviewButton)
         hlayout.addWidget(self.projectChip)
         hlayout.addStretch()
         hlayout.addWidget(self._centerContainer)
@@ -1188,10 +1198,11 @@ class TitleBar(Widget):
                 canvas_w = None
             if canvas_w is None or canvas_w <= 0:
                 canvas_w = int(self.width() * 0.45)
-            center_w = int(max(420, min(1400, canvas_w)))
+            # Reserve space for menus, the project name and the native caption buttons.
+            center_w = int(max(135, min(1100, canvas_w, self.width() - 840)))
             self._centerContainer.setFixedWidth(center_w)
             # Search takes ~45% of canvas area, clamped.
-            search_w = int(max(280, min(950, center_w * 0.45)))
+            search_w = int(max(75, min(center_w - 60, max(280, center_w * 0.6))))
             self._searchTargetWidth = search_w
             if self._searchExpanded:
                 self.omniSearch.setMaximumWidth(search_w)
@@ -2030,11 +2041,11 @@ class BottomBar(Widget):
         self._normalize_bottom_mode_button_geometry()
         
         self.originalSlider = PaintQSlider(self.tr("Original image opacity"), Qt.Orientation.Horizontal, self)
-        self.originalSlider.setFixedWidth(150)
+        self.originalSlider.setFixedWidth(92)
         self.originalSlider.setRange(0, 100)
 
         self.textlayerSlider = PaintQSlider(self.tr("Text layer opacity"), Qt.Orientation.Horizontal, self)
-        self.textlayerSlider.setFixedWidth(150)
+        self.textlayerSlider.setFixedWidth(92)
         self.textlayerSlider.setValue(100)
         self.textlayerSlider.setRange(0, 100)
         
@@ -2042,13 +2053,20 @@ class BottomBar(Widget):
         self.pipelineContainer = QWidget(self)
         self.pipelineContainer.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
         pipelineLayout = QHBoxLayout(self.pipelineContainer)
-        pipelineLayout.setContentsMargins(0, 0, 0, 0)
-        pipelineLayout.setSpacing(8)
-        pipelineLayout.addStretch(1)
-        pipelineLayout.addWidget(self.textdet_selector)
-        pipelineLayout.addWidget(self.ocr_selector)
-        pipelineLayout.addWidget(self.inpaint_selector)
+        self.pipelineLayout = pipelineLayout
+        pipelineLayout.setContentsMargins(8, 0, 0, 0)
+        pipelineLayout.setSpacing(6)
+        for box in (self.textdet_selector.selector, self.ocr_selector.selector, self.inpaint_selector.selector,
+                    self.trans_selector.selector, self.trans_selector.src_selector, self.trans_selector.tgt_selector):
+            box.currentTextChanged.connect(box.setToolTip)
+            box.setMinimumWidth(110)
+        stages = QHBoxLayout()
+        stages.addWidget(self.textdet_selector)
+        stages.addWidget(self.ocr_selector)
+        stages.addWidget(self.inpaint_selector)
+        pipelineLayout.addLayout(stages)
         pipelineLayout.addWidget(self.trans_selector)
+        pipelineLayout.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter)
         self.pipelineScroll = HorizontalWheelScrollArea(self)
         self.pipelineScroll.setWidget(self.pipelineContainer)
         self.pipelineScroll.setWidgetResizable(True)
@@ -2094,6 +2112,23 @@ class BottomBar(Widget):
             install_hover_opacity_animation(chk, duration_ms=100, normal_opacity=0.88, press_opacity=0.74)
 
 
+
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        if not hasattr(self, "pipelineScroll"):
+            return
+        # Keep both languages and all four stage menus in sight on laptop screens.
+        # A scroll bar remains available for wide labels and larger system fonts.
+        compact = event.size().width() < 1660
+        if compact == getattr(self, "_compact", None):
+            return
+        self._compact = compact
+        direction = QBoxLayout.Direction.TopToBottom if compact else QBoxLayout.Direction.LeftToRight
+        self.pipelineLayout.setDirection(direction)
+        self.pipelineLayout.setSpacing(3 if compact else 8)
+        height = BOTTOMBAR_HEIGHT + (34 if compact else 0)
+        self.pipelineScroll.setFixedHeight(height - WINDOW_BORDER_WIDTH)
+        self.setFixedHeight(height)
 
     def _normalize_bottom_mode_button_geometry(self):
         # Bottom bar height is 32px; its layout keeps a 4px bottom border margin.
@@ -2201,6 +2236,7 @@ class BottomBar(Widget):
 
     def setPipelineVisible(self, visible: bool):
         """Show or hide pipeline strip. When showing, respect each stage's enable flag (Issue #18)."""
+        self.setVisible(visible)
         if not visible:
             self.pipelineScroll.setVisible(False)
             self.textdet_selector.setVisible(False)

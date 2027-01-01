@@ -1,8 +1,8 @@
 {
   "module": {
     "textdetector": "ctd",
-    "ocr": "mit48px",
-    "inpainter": "lama_large_512px",
+    "ocr": "mit48px_ctc",
+    "inpainter": "aot",
     "translator": "google",
     "enable_detect": true,
     "enable_dual_detect": false,
@@ -180,7 +180,7 @@
   "drawpanel": {},
   "global_fontformat": {},
   "recent_proj_list": [],
-  "show_page_list": false,
+  "show_page_list": true,
   "imgtrans_paintmode": false,
   "imgtrans_textedit": true,
   "imgtrans_textblock": true,
@@ -213,7 +213,7 @@
   "gsearch_whole_word": false,
   "gsearch_regex": false,
   "gsearch_range": 0,
-  "darkmode": true,
+  "darkmode": false,
   "bubbly_ui": false,
   "accent_color_hex": "",
   "app_font_family": "",

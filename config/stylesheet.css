@@ -364,7 +364,7 @@ QMenu::separator {
 }*/
 
 QMenu::item:selected {
-    background-color: #cad7ed;
+    background-color: @accentColorRgba20;
 }
 
 QDialog {
@@ -395,7 +395,7 @@ NoBorderPushBtn {
 }
 
 QPushButton::hover {
-    background-color: #cad7ed;
+    background-color: @accentColorRgba20;
 }
 
 QPushButton:pressed {
@@ -634,7 +634,7 @@ StateChecker#ConfigChecker::indicator:checked
 }
 
 QProgressBar::chunk {
-    background-color: #b0cbf8;
+    background-color: @accentColorRgba35;
 }
 
 
@@ -1003,7 +1003,7 @@ TextAreaStyleButton#ClearTextStyleButton::hover {
 }
 
 TextAreaStyleButton::hover {
-    background-color: #cad7ed;
+    background-color: @accentColorRgba20;
 }
 
 HidePanelButton {
@@ -1217,3 +1217,47 @@ QToolButton#SpellCheckChecker:checked,
 QToolButton#TextblockChecker:checked {
     background-color: @accentColorRgba20;
 }
+
+
+/* Document workspace */
+QWidget { selection-background-color: #981935; selection-color: white; }
+QLabel, ConfigTextLabel, ConfigClickableLabel, ConfigSubBlock, ConfigSubBlock::hover {
+    background: transparent;
+}
+QLabel#ConfigDescription, QLabel#DeviceDetails { color: @mutedText; }
+ConfigTable, PageListView { border: none; background: @widgetBackgroundColor; outline: none; }
+ConfigTable::item, PageListView::item { padding: 6px; margin: 2px 5px; border-radius: 8px; }
+ConfigTable::item:selected, PageListView::item:selected {
+    background-color: @accentColorRgba20;
+    color: @accentColor;
+}
+ConfigTable::item:hover, PageListView::item:hover, QMenu::item:selected, TitleBarToolBtn::hover {
+    background-color: @accentColorRgba20;
+    color: @qwidgetForegroundColor;
+}
+ConfigBlock { background: @qwidgetBackgroundColor; }
+TitleBarToolBtn { font-size: 14px; padding: 4px 8px; border-radius: 7px; }
+QMenu { background: @qwidgetBackgroundColor; border: 1px solid @borderColor; padding: 4px; }
+QMenu::item { background: transparent; padding: 5px 22px; border-radius: 6px; }
+QMenu::item:disabled { color: @mutedText; }
+QMenu::separator { background: @borderColor; height: 1px; margin: 4px 10px; }
+QToolButton#ReviewButton, QPushButton#BottomBarRunBtn {
+    background: #981935; color: white; font-weight: 600;
+    border-radius: 7px; border: none; padding: 4px 12px;
+}
+QToolButton#ReviewButton:hover, QPushButton#BottomBarRunBtn:hover { background: #b32142; }
+QToolButton#ReviewButton:focus, QPushButton#BottomBarRunBtn:focus { border: 1px solid @qwidgetForegroundColor; }
+SmallComboBox { height: 25px; border-radius: 6px; padding-left: 6px; }
+ConfigSubBlock QComboBox, ConfigSubBlock QLineEdit { border-radius: 7px; }
+QLineEdit:focus, QComboBox:focus { border: 1px solid @accentColor; }
+CustomGV { border: 0; }
+QWidget#ProjectChip, TitleBarToolBtn, QWidget#TitleBar, QLabel#TitleLabel { background: transparent; }
+ConfigSubBlock QCheckBox::indicator {
+    width: 14px; height: 14px; border-radius: 4px;
+    background: @pushBtnBackgroundColor; border: 1px solid @mutedText;
+}
+ConfigSubBlock QCheckBox::indicator:checked {
+    background: #981935; border-color: #981935; image: url(icons/check_mark.svg);
+}
+ConfigSubBlock QCheckBox::indicator:disabled { border-color: @borderColor; }
+ConfigSubBlock QCheckBox::indicator:checked:disabled { background: @mutedText; }

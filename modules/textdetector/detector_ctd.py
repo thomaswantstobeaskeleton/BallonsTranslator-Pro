@@ -16,6 +16,21 @@ def load_ctd_model(model_path, device, detect_size=1024) -> CTDModel:
     
     return model
 
+def _unrotate_xyxy(height, width, rx1, ry1, rx2, ry2):
+    """Invert a clockwise quarter turn for half-open image slice boundaries."""
+    return [
+        max(0, min(width, ry1)), max(0, min(height, height - rx2)),
+        max(0, min(width, ry2)), max(0, min(height, height - rx1)),
+    ]
+
+
+def _unrotate_points(height, width, points):
+    """Unlike box edges, polygon vertices identify pixels (last row = h - 1)."""
+    x = np.clip(points[:, 1], 0, width - 1)
+    y = np.clip(height - 1 - points[:, 0], 0, height - 1)
+    return np.column_stack((x, y)).astype(np.int32).tolist()
+
+
 @register_textdetectors('ctd')
 class ComicTextDetector(TextDetectorBase):
 
@@ -285,21 +300,12 @@ class ComicTextDetector(TextDetectorBase):
         if det_rotate:
             mask = np.ascontiguousarray(np.rot90(mask, k=1))
             for blk in blk_list:
-                rx1, ry1, rx2, ry2 = blk.xyxy
-                x1 = h_img - 1 - ry2
-                x2 = h_img - 1 - ry1
-                y1 = rx1
-                y2 = rx2
-                blk.xyxy = [max(0, x1), max(0, y1), min(h_img, x2), min(w_img, y2)]
+                blk.xyxy = _unrotate_xyxy(h_img, w_img, *blk.xyxy)
                 new_lines = []
                 for line in blk.lines:
                     pts = np.array(line, dtype=np.float64)
                     if pts.ndim == 2 and pts.shape[0] >= 3:
-                        ox = h_img - 1 - pts[:, 1]
-                        oy = pts[:, 0]
-                        ox = np.clip(ox, 0, h_img - 1)
-                        oy = np.clip(oy, 0, w_img - 1)
-                        new_lines.append(np.stack([ox, oy], axis=1).astype(np.int32).tolist())
+                        new_lines.append(_unrotate_points(h_img, w_img, pts))
                     else:
                         new_lines.append(line)
                 blk.lines = new_lines

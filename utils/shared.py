@@ -67,8 +67,8 @@ DEFAULT_TEXTSTYLE_DIR = _resolve_textstyle_dir()
 
 
 CONFIG_FONTSIZE_HEADER = 18
-CONFIG_FONTSIZE_TABLE = 16
-CONFIG_FONTSIZE_CONTENT = 16
+CONFIG_FONTSIZE_TABLE = 11
+CONFIG_FONTSIZE_CONTENT = 12
 
 CONFIG_COMBOBOX_HEIGHT = 30 
 CONFIG_COMBOBOX_SHORT = 200
@@ -96,7 +96,7 @@ TEXTEFFECT_MAXHEIGHT = 500
 LEFTBAR_WIDTH = 56
 LEFTBTN_WIDTH = 40
 # Default width of the left pane (page list / global search). Also used as minimum so it "locks" when dragging the splitter.
-PAGE_LIST_PANE_DEFAULT_WIDTH = 240
+PAGE_LIST_PANE_DEFAULT_WIDTH = 188
 
 LDPI = 96.
 DPI = 188.75
@@ -108,7 +108,7 @@ DEFAULT_FONT_FAMILY = 'Microsoft YaHei UI'
 APP_DEFAULT_FONT = 'Microsoft YaHei UI'
 
 WINDOW_BORDER_WIDTH = 4
-BOTTOMBAR_HEIGHT = 32
+BOTTOMBAR_HEIGHT = 42
 # Title bar contains menus + (optional) stacked title + omni search; keep enough height to avoid font descender clipping.
 TITLEBAR_HEIGHT = 46
 

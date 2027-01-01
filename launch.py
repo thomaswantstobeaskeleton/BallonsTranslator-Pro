@@ -311,6 +311,14 @@ def main():
 
     prepare_environment()
 
+    # Load the optional RapidOCR runtime before Windows initializes Qt's
+    # platform plugins. Late DLL loading can crash the process on startup.
+    if sys.platform == 'win32':
+        try:
+            import onnxruntime  # noqa: F401
+        except (ImportError, OSError):
+            pass
+
     from utils.zluda_config import enable_zluda_config
     enable_zluda_config()
 
@@ -487,7 +495,10 @@ def main():
         shared.FORCE_SHOW_WELCOME_ON_STARTUP = True
 
     # Download selected model packages; defer to after window is shown (GUI) so user can retry from Tools if it fails
-    if args.headless or getattr(args, 'headless_continuous', False):
+    if config.offline_local_only_mode or config.model_packages_enabled == []:
+        shared.DEFER_INITIAL_MODEL_DOWNLOAD = False
+        _stage("Model check", "ok", "local files only")
+    elif args.headless or getattr(args, 'headless_continuous', False):
         LOGGER.info('Downloading selected model packages (this may take a few minutes)...')
         prepare_local_files_forall()
         _stage("Model check", "ok", "headless download path")

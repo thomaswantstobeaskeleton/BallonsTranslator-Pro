@@ -7,8 +7,8 @@ from utils import windows_context_menu
 
 def test_get_command_snapshot_uses_pythonw_when_available(monkeypatch):
     repo_root = "/repo"
-    python_exe = "/opt/python/python.exe"
-    pythonw_exe = "/opt/python/pythonw.exe"
+    python_exe = os.path.join("/opt/python", "python.exe")
+    pythonw_exe = os.path.join("/opt/python", "pythonw.exe")
 
     monkeypatch.setattr(windows_context_menu.sys, "executable", python_exe)
 
