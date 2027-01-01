@@ -704,9 +704,8 @@ class Canvas(QGraphicsScene):
             return
         scale_w = view_w / img_w
         scale_h = view_h / img_h
-        target_scale = min(scale_w, scale_h)
-        # Slightly zoom in from "fit" so the default is not too zoomed out (1.6x the fit scale, capped at max).
-        target_scale = min(target_scale * 1.6, CANVAS_SCALE_MAX)
+        # Leave a small paper margin. Magnifying a fitted page cropped both ends.
+        target_scale = min(scale_w, scale_h) * 0.96
         target_scale = np.clip(target_scale, CANVAS_SCALE_MIN, CANVAS_SCALE_MAX)
         factor = target_scale / self.scale_factor
         self.scaleImage(factor)

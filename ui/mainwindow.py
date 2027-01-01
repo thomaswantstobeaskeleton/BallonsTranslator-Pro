@@ -19,7 +19,7 @@ from urllib import error as urlerror
 from tqdm import tqdm
 from qtpy.QtWidgets import QAction, QFileDialog, QMenu, QHBoxLayout, QVBoxLayout, QApplication, QStackedWidget, QSplitter, QListWidget, QShortcut, QListWidgetItem, QMessageBox, QTextEdit, QPlainTextEdit, QDialog, QProgressBar, QLabel, QWidget, QInputDialog, QFormLayout, QDialogButtonBox, QLineEdit, QDoubleSpinBox, QSpinBox, QCheckBox, QComboBox, QPushButton, QSizePolicy
 from qtpy.QtCore import Qt, QPoint, QSize, QEvent, Signal, QTimer, QThread
-from qtpy.QtGui import QContextMenuEvent, QTextCursor, QGuiApplication, QIcon, QCloseEvent, QKeySequence, QKeyEvent, QPainter, QClipboard, QImage, QShowEvent, QCursor, QPixmap, QBrush, QColor
+from qtpy.QtGui import QContextMenuEvent, QTextCursor, QGuiApplication, QIcon, QCloseEvent, QKeySequence, QKeyEvent, QPainter, QClipboard, QImage, QShowEvent, QCursor, QPixmap, QBrush, QColor, QPalette
 
 from utils.logger import logger as LOGGER
 from utils.text_processing import is_cjk, full_len, half_len
@@ -412,6 +412,10 @@ class MainWindow(mainwindow_cls):
         # children of MainWindow) match the active dark/light styling.
         app = QApplication.instance()
         if app is not None:
+            palette = app.palette()
+            palette.setColor(QPalette.ColorRole.Highlight, QColor("#87384b" if pcfg.darkmode else "#981935"))
+            palette.setColor(QPalette.ColorRole.HighlightedText, QColor("#ffffff"))
+            app.setPalette(palette)
             app.setStyleSheet(stylesheet)
         self.setStyleSheet(stylesheet)
         self._apply_custom_cursor()
@@ -561,7 +565,8 @@ class MainWindow(mainwindow_cls):
         self.global_search_widget.search_tree.result_item_clicked.connect(self.on_search_result_item_clicked)
         self.leftStackWidget.addWidget(self.global_search_widget)
         
-        self.centralStackWidget = AnimatedStackWidget(self, duration_ms=220)
+        # Active tools and fit-to-page need a visible viewport as soon as a page opens.
+        self.centralStackWidget = QStackedWidget(self)
 
         from .welcome_widget import WelcomeWidget
         self.welcomeWidget = WelcomeWidget(self)
@@ -3656,6 +3661,7 @@ class MainWindow(mainwindow_cls):
         """Switch to welcome screen and refresh recent list."""
         self._showing_welcome_screen = True
         self._set_leftbar_mode(None)
+        self.titleBar.reviewButton.hide()
         if hasattr(self, 'welcomeWidget'):
             self.welcomeWidget.set_recent_projects(getattr(self.leftBar, 'recent_proj_list', []) or [])
         if hasattr(self, 'leftStackWidget'):
@@ -3687,12 +3693,27 @@ class MainWindow(mainwindow_cls):
         QTimer.singleShot(500, _reassert_welcome_if_empty)
         QTimer.singleShot(1500, _reassert_welcome_if_empty)
 
+    def _fit_first_project(self):
+        # The splitter has no useful geometry while the welcome screen is visible.
+        # Initialize it only once, preserving the reader's custom widths afterwards.
+        if not getattr(self, '_comic_trans_splitter_initialized', False):
+            total = self.comicTransSplitter.width()
+            if total > 400:
+                left = shared.PAGE_LIST_PANE_DEFAULT_WIDTH
+                right = min(460, max(380, total // 3))
+                self.comicTransSplitter.setSizes([left, max(160, total - left - right), right])
+                self._comic_trans_splitter_initialized = True
+        self.canvas.fitToView()
+
     def _show_main_content(self):
         """Switch from welcome to main translation view."""
         self._showing_welcome_screen = False
-        self._set_leftbar_mode('imgtrans')
-        self.centralStackWidget.setCurrentIndex(1)
-        self.bottomBar.setPipelineVisible(True)
+        self.titleBar.reviewButton.show()
+        self.setupImgTransUI()
+        if pcfg.imgtrans_textedit:
+            self.bottomBar.texteditChecker.setChecked(True)
+            self.setTextEditMode()
+        QTimer.singleShot(0, self._fit_first_project)
         # Default to text editor panel (index 1) on every project open / app start
         if not self.rightComicTransStackPanel.isHidden():
             self.rightComicTransStackPanel.setCurrentIndex(1)
@@ -3870,16 +3891,6 @@ class MainWindow(mainwindow_cls):
 
     def showEvent(self, event: QShowEvent) -> None:
         super().showEvent(event)
-        if not getattr(self, '_comic_trans_splitter_initialized', False):
-            self._comic_trans_splitter_initialized = True
-            total = self.comicTransSplitter.width()
-            if total > 400:
-                right_default = 282
-                # Default left pane to the same width it locks at when dragging (PAGE_LIST_PANE_DEFAULT_WIDTH).
-                left = shared.PAGE_LIST_PANE_DEFAULT_WIDTH
-                center = max(100, total - left - right_default)
-                self.comicTransSplitter.setSizes([left, center, right_default])
-
         # Deferred initial model download (launch.py sets DEFER_INITIAL_MODEL_DOWNLOAD so app opens first)
         if getattr(shared, 'DEFER_INITIAL_MODEL_DOWNLOAD', False) and not self._initial_model_download_done:
             shared.DEFER_INITIAL_MODEL_DOWNLOAD = False
@@ -3990,7 +4001,8 @@ class MainWindow(mainwindow_cls):
         self.page_changing = False
 
     def setupShortcuts(self):
-        self.titleBar.nextpage_trigger.connect(self.shortcutNext) 
+        self.titleBar.reviewAction.triggered.connect(self.open_chapter_review)
+        self.titleBar.nextpage_trigger.connect(self.shortcutNext)
         self.titleBar.prevpage_trigger.connect(self.shortcutBefore)
         self.titleBar.textedit_trigger.connect(self.shortcutTextedit)
         self.titleBar.drawboard_trigger.connect(self.shortcutDrawboard)
@@ -5849,7 +5861,8 @@ class MainWindow(mainwindow_cls):
         pyqt5_btn = msg.addButton(self.tr("Relaunch PyQt5"), QMessageBox.ButtonRole.ActionRole)
         cpu_btn = msg.addButton(self.tr("Relaunch CPU-only"), QMessageBox.ButtonRole.ActionRole)
         msg.addButton(self.tr("Close"), QMessageBox.ButtonRole.AcceptRole)
-        msg.exec()
+        if not msg.exec():
+            return
         clicked = msg.clickedButton()
         if clicked == copy_btn:
             self.on_copy_startup_diagnostics()
@@ -5867,7 +5880,7 @@ class MainWindow(mainwindow_cls):
 
     def _collect_runtime_resource_summary_text(self) -> str:
         lines = []
-        run_state = self.tr("RUNNING") if self.imgtrans_thread.isRunning() else self.tr("IDLE")
+        run_state = self.tr("RUNNING") if self.module_manager.imgtrans_thread.isRunning() else self.tr("IDLE")
         lines.append(self.tr("Pipeline state: {}").format(run_state))
         try:
             import psutil
@@ -6068,6 +6081,8 @@ class MainWindow(mainwindow_cls):
             self._persist_model_download_status(summary, flow='deferred', status=status)
             tip = self.tr('If the connectivity check is slow or fails, set DISABLE_MODEL_SOURCE_CHECK=True and retry. See docs/TROUBLESHOOTING.md.')
             if status == 'success':
+                if not (summary or {}).get('downloaded'):
+                    return
                 self._show_model_download_result_dialog(
                     title=self.tr('Model package download complete'),
                     status=status,
@@ -6718,17 +6733,19 @@ class MainWindow(mainwindow_cls):
 
     def on_req_move_page(self, page_name: str, force_save=False):
         ori_save = self.save_on_page_changed
-        self.save_on_page_changed = False
         current_img = self.imgtrans_proj.current_img
         if current_img == page_name and not force_save:
             return
-        if current_img not in self.global_search_widget.page_set:
-            if self.canvas.projstate_unsaved: 
-                self.saveCurrentPage()
-        else:
-            self.saveCurrentPage(save_rst_only=True)
-        self.pageList.setCurrentRow(self.imgtrans_proj.pagename2idx(page_name))
-        self.save_on_page_changed = ori_save
+        self.save_on_page_changed = False
+        try:
+            if current_img not in self.global_search_widget.page_set:
+                if self.canvas.projstate_unsaved:
+                    self.saveCurrentPage()
+            else:
+                self.saveCurrentPage(save_rst_only=True)
+            self.pageList.setCurrentRow(self.imgtrans_proj.pagename2idx(page_name))
+        finally:
+            self.save_on_page_changed = ori_save
 
     def on_search_result_item_clicked(self, pagename: str, blk_idx: int, is_src: bool, start: int, end: int):
         idx = self.imgtrans_proj.pagename2idx(pagename)
@@ -8209,7 +8226,7 @@ class MainWindow(mainwindow_cls):
             ignored_fg = QBrush(QColor(120, 120, 120))
             ignored_bg = QBrush(QColor(45, 45, 48))
             state_bg = {
-                'translated': QBrush(QColor(35, 58, 74)),
+                'translated': QBrush(QColor(69, 53, 60)),
                 'reviewed': QBrush(QColor(43, 74, 50)),
                 'exported': QBrush(QColor(74, 61, 36)),
             }
@@ -8217,7 +8234,7 @@ class MainWindow(mainwindow_cls):
             ignored_fg = QBrush(QColor(100, 100, 100))
             ignored_bg = QBrush(QColor(232, 232, 234))
             state_bg = {
-                'translated': QBrush(QColor(225, 244, 255)),
+                'translated': QBrush(QColor(247, 234, 238)),
                 'reviewed': QBrush(QColor(224, 246, 228)),
                 'exported': QBrush(QColor(255, 241, 214)),
             }
@@ -8909,6 +8926,35 @@ class MainWindow(mainwindow_cls):
         lines = [f"{name}: {status} ({detail})" for name, status, detail in checks]
         create_info_dialog({'title': self.tr('Environment doctor report'), 'text': '\n'.join(lines)})
 
+    def open_chapter_review(self):
+        if not self._has_open_project():
+            create_info_dialog({'title': self.tr('No page loaded'), 'text': self.tr('Open a project/page first.')})
+            return
+        if self.module_manager.imgtrans_thread.isRunning():
+            create_info_dialog({'title': self.tr('Chapter Review'), 'text': self.tr('Wait for the pipeline to finish.')})
+            return
+        from .chapter_review import ChapterReviewDialog
+        self.on_req_update_pagetext()
+        profile = getattr(pcfg.module, 'translation_prompt_profile_default', 'dialogue')
+        dialog = ChapterReviewDialog(self.imgtrans_proj, profile, pcfg.darkmode, self)
+        dialog.exec()
+        target = dialog.target
+        dialog.deleteLater()
+        if target:
+            name, index = target
+            if name not in self.imgtrans_proj.pages:
+                return
+            self.setupImgTransUI()
+            self.pageList.setCurrentRow(self.imgtrans_proj.pagename2idx(name))
+            if self.imgtrans_proj.current_img != name or index >= len(self.st_manager.pairwidget_list):
+                self._show_status_message(self.tr('The selected block is no longer available.'))
+                return
+            if not self.bottomBar.texteditChecker.isChecked():
+                self.bottomBar.texteditChecker.click()
+            self.setTextEditMode()
+            self.on_search_result_item_clicked(name, index, False, 0, 0)
+            self.st_manager.textblk_item_list[index].setSelected(True)
+
     def on_translation_qa_report_current_page(self):
         if self.imgtrans_proj is None or not getattr(self.imgtrans_proj, 'current_img', None):
             create_info_dialog({'title': self.tr('No page loaded'), 'text': self.tr('Open a project/page first.')})
@@ -8920,8 +8966,8 @@ class MainWindow(mainwindow_cls):
         retry_threshold = int(getattr(pcfg.module, 'translation_qa_retry_issue_threshold', 2) or 2)
         report = build_translation_qa_report(blocks, glossary, profile=profile, retry_issue_threshold=retry_threshold)
         from utils.translation_review import extract_glossary_candidates
-        src_texts = [getattr(b, 'text', '') or '' for b in blocks]
-        trans_texts = [getattr(b, 'translation', '') or '' for b in blocks]
+        src_texts = [row['source'] for row in report['rows']]
+        trans_texts = [row['translation'] for row in report['rows']]
         candidates = extract_glossary_candidates(src_texts, trans_texts, min_freq=2)[:20]
         lines = [self.tr('Page: ') + str(page), self.tr('Profile: ') + str(profile), self.tr('Blocks: ') + str(report['total_blocks'])]
         lines.append(self.tr('Issue blocks: ') + str(report['issue_blocks']))

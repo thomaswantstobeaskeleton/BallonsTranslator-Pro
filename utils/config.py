@@ -557,7 +557,7 @@ class ProgramConfig(Config):
     drawpanel: DrawPanelConfig = field(default_factory=lambda: DrawPanelConfig())
     global_fontformat: FontFormat = field(default_factory=lambda: FontFormat())
     recent_proj_list: List = field(default_factory=lambda: list())
-    show_page_list: bool = False
+    show_page_list: bool = True
     imgtrans_paintmode: bool = False
     imgtrans_textedit: bool = True
     imgtrans_textblock: bool = True
@@ -570,7 +570,7 @@ class ProgramConfig(Config):
     # When True, check for and pull GitHub updates on startup. Can cause issues or bad results; use with caution.
     auto_update_from_github: bool = False
     show_model_download_result_dialog: bool = True
-    show_startup_health_dialog: bool = True
+    show_startup_health_dialog: bool = False
     logical_dpi: int = 0
     confirm_before_run: bool = True
     let_fntsize_flag: int = 0
@@ -595,7 +595,7 @@ class ProgramConfig(Config):
     gsearch_whole_word: bool = False
     gsearch_regex: bool = False
     gsearch_range: int = 0
-    darkmode: bool = True
+    darkmode: bool = False
     bubbly_ui: bool = True
     accent_color_hex: str = ''  # Theme customizer: e.g. #1E93E5 (blue) or #9B59B6 (purple). Empty = use theme default.
     app_font_family: str = ''   # Theme customizer: app-wide font. Empty = system default.

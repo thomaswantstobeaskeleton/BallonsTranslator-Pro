@@ -1,6 +1,7 @@
 """Lightweight translation QA helpers: glossary extraction and guardrails."""
 from __future__ import annotations
 import re
+import unicodedata
 from collections import Counter
 from typing import Dict, List, Tuple
 
@@ -21,6 +22,12 @@ def extract_glossary_candidates(src_texts: List[str], translated_texts: List[str
     return out
 
 
+def _estimated_columns(text: str) -> int:
+    """Approximate typeset width without requiring Qt or a specific project font."""
+    return sum(2 if unicodedata.east_asian_width(c) in ("W", "F") else 1
+               for c in text if not unicodedata.combining(c))
+
+
 def check_translation_guardrails(
     source: str,
     translated: str,
@@ -32,8 +39,8 @@ def check_translation_guardrails(
     t = (translated or "").strip()
     if s and t and s == t:
         issues.append("Untranslated source carry-over detected.")
-    if s and t and len(t) > max(1, int(len(s) * max_len_ratio)):
-        issues.append(f"Translation may be overlong for bubble layout (len ratio > {max_len_ratio:.1f}).")
+    if s and t and _estimated_columns(t) > max(1, _estimated_columns(s) * max_len_ratio):
+        issues.append(f"Possibly overlong for this bubble (estimated width exceeds {max_len_ratio:.1f}× source).")
     if glossary:
         gl_map = {str(g.get('source', '')).strip(): str(g.get('target', '')).strip() for g in glossary if isinstance(g, dict)}
         for gs, gt in gl_map.items():

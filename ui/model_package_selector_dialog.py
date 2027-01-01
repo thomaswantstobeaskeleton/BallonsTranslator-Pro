@@ -55,20 +55,20 @@ get_package_ids_for_preset = getattr(_model_packages, "get_package_ids_for_prese
 def _dark_first_launch_stylesheet() -> str:
     """Keep first-launch model selection readable even before global theme is applied."""
     return """
-QDialog { background-color: #21252b; color: #e6e6e6; }
-QLabel { color: #e6e6e6; }
-QGroupBox { border: 1px solid #3b3f4c; border-radius: 8px; margin-top: 12px; padding-top: 8px; color: #f0f0f0; }
+QDialog { background-color: #272628; color: #efedef; }
+QLabel { color: #efedef; }
+QGroupBox { border: 1px solid #555154; border-radius: 8px; margin-top: 12px; padding-top: 8px; color: #f6f4f4; }
 QGroupBox::title { subcontrol-origin: margin; left: 10px; padding: 0 4px; }
-QCheckBox, QRadioButton { color: #e6e6e6; }
+QCheckBox, QRadioButton { color: #efedef; }
 QPushButton {
-    background-color: #2f3440;
-    color: #f2f2f2;
-    border: 1px solid #4a5060;
+    background-color: #403c3e;
+    color: #fcfafa;
+    border: 1px solid #5b5659;
     border-radius: 6px;
     padding: 6px 12px;
 }
-QPushButton:hover { background-color: #3a404d; }
-QPushButton:pressed { background-color: #2a2f39; }
+QPushButton:hover { background-color: #544f52; }
+QPushButton:pressed { background-color: #981935; }
 """
 
 class ModelPackageSelectorDialog(QDialog):
