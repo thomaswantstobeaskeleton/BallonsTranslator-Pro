@@ -18,6 +18,15 @@ def resolve_prompt_profile(name: str) -> Dict[str, Any]:
     return PROMPT_PROFILES.get(key, PROMPT_PROFILES["dialogue"])
 
 
+def block_source_text(block: Any) -> str:
+    """Real TextBlocks store lines as a list and apply CJK-aware joining."""
+    get_text = getattr(block, "get_text", None)
+    raw = get_text() if callable(get_text) else getattr(block, "text", "")
+    if isinstance(raw, (tuple, list)):
+        raw = " ".join(str(line) for line in raw if line)
+    return str(raw or "").strip()
+
+
 def build_translation_qa_report(
     blocks: List[Any],
     glossary: List[Dict[str, str]] | None,
@@ -31,9 +40,11 @@ def build_translation_qa_report(
     rows: List[Dict[str, Any]] = []
     retry_candidates: List[int] = []
     for idx, b in enumerate(blocks or []):
-        src = (getattr(b, "text", "") or getattr(b, "get_text", lambda: "")() or "").strip()
+        src = block_source_text(b)
         tgt = (getattr(b, "translation", "") or "").strip()
         issues = check_translation_guardrails(src, tgt, glossary=glossary or [], max_len_ratio=float(cfg["max_len_ratio"]))
+        if src and not tgt:
+            issues.append("Missing translation.")
         src_tokens = [x for x in src.lower().split() if x]
         tgt_tokens = [x for x in tgt.lower().split() if x]
         rep_ratio = 0.0
