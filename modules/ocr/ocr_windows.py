@@ -1,6 +1,8 @@
 # https://learn.microsoft.com/en-us/windows/powertoys/text-extractor#how-to-query-for-ocr-language-packs
 import platform
 
+from utils.logger import logger as LOGGER
+
 if platform.system() == 'Windows' and platform.version() >= '10.0.10240.0':
 
     try:
@@ -12,7 +14,7 @@ if platform.system() == 'Windows' and platform.version() >= '10.0.10240.0':
         import cv2, asyncio
         from typing import List
 
-        from .base import register_OCR, OCRBase, LOGGER, TextBlock
+        from .base import register_OCR, OCRBase, TextBlock
 
         def get_supported_language_packs():
             return list(OcrEngine.available_recognizer_languages)
@@ -61,7 +63,7 @@ if platform.system() == 'Windows' and platform.version() >= '10.0.10240.0':
                     return tag_name
 
                 def ocr_img(self, img: np.ndarray) -> str:
-                    self.engine(img)
+                    return self.engine(img)
 
                 def _ocr_blk_list(self, img: np.ndarray, blk_list: List[TextBlock], *args, **kwargs) -> None:
                     im_h, im_w = img.shape[:2]
